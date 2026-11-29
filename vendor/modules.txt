@@ -187,7 +187,7 @@ github.com/spf13/viper/internal/features
 # github.com/subosito/gotenv v1.6.0
 ## explicit; go 1.18
 github.com/subosito/gotenv
-# github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
+# github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
 ## explicit; go 1.26
 github.com/tailscale/hujson
 # github.com/x448/float16 v0.8.4
