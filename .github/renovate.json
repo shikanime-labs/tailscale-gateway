@@ -1,10 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:best-practices", "security:openssf-scorecard"],
-  "gomod": { "enabled": true },
-  "nix": { "enabled": true },
+  "extends": [
+    "config:best-practices",
+    "security:openssf-scorecard"
+  ],
+  "gomod": {
+    "enabled": true
+  },
+  "nix": {
+    "enabled": true
+  },
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
   "postUpgradeTasks": {
-    "commands": ["go mod tidy && go mod vendor && nix fmt"],
+    "commands": [
+      "nix fmt"
+    ],
     "executionMode": "branch"
   }
 }
