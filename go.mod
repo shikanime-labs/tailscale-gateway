@@ -14,7 +14,7 @@ require (
 	k8s.io/utils v0.0.0-20261023123148-ca04ba58ecab
 	sigs.k8s.io/controller-runtime v0.25.3
 	sigs.k8s.io/gateway-api v1.7.0
-	tailscale.com v1.106.3
+	tailscale.com v1.106.4
 	tailscale.com/client/tailscale/v2 v2.12.0
 )
 
