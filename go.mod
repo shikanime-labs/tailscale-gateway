@@ -3,7 +3,7 @@ module github.com/shikanime-studio/tailscale-gateway
 go 1.27.4
 
 require (
-	github.com/brianvoe/gofakeit/v7 v7.18.11
+	github.com/brianvoe/gofakeit/v7 v7.18.12
 	github.com/go-logr/logr v1.4.4
 	github.com/spf13/viper v1.21.0
 	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
