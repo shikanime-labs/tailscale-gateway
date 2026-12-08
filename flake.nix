@@ -97,7 +97,7 @@
               release.enable = true;
               skaffold = {
                 enable = true;
-                settings.setup-nix.extra-platforms = "amd64";
+                settings.setup-nix.extra-platforms = "amd64 arm64";
               };
             };
 
