@@ -1,134 +1,167 @@
-name: Skaffold
-permissions:
-  contents: read
-"on":
-  workflow_call:
-    inputs:
-      push:
-        type: boolean
-        default: true
-        description: Whether to push images during build
-    secrets:
-      OPERATOR_PRIVATE_KEY:
-        required: true
-  workflow_dispatch: {}
+%YAML 1.1
+---
 jobs:
   build-render:
+    if: ${{ hashFiles('skaffold.yaml') != '' }}
     name: Build & Render
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    runs-on: ubuntu-latest
     steps:
-      - id: createGithubAppToken
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
-        with:
-          app-id: ${{ vars.OPERATOR_APP_ID }}
-          permission-contents: read
-          private-key: ${{ secrets.OPERATOR_PRIVATE_KEY }}
-      - uses: shikanime-studio/actions/checkout@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          github-token:
-            ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
-            }}
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          password: ${{ secrets.GITHUB_TOKEN }}
-          registry: ghcr.io
-          username: ${{ github.actor }}
-      - uses: shikanime-studio/actions/nix/setup@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          extra-platforms: amd64
-          github-token:
-            ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
-            }}
-      - id: direnv
-        uses: shikanime-studio/actions/direnv@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-      - id: skaffold
-        uses: shikanime-studio/actions/skaffold/integration@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          push: ${{ inputs.push }}
-      - name: Save manifest
-        run: |
-          mkdir -p artifacts
-          cat > artifacts/skaffold-manifest.yaml <<'MANIFEST_EOF'
-          $SKAFFOLD_MANIFEST
-          MANIFEST_EOF
-        shell: bash
-        env:
-          SKAFFOLD_MANIFEST: ${{ steps.skaffold.outputs.manifest }}
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: skaffold-manifest
-          path: artifacts/skaffold-manifest.yaml
+    - continue-on-error: true
+      id: createGithubAppToken
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.OPERATOR_APP_CLIENT_ID }}
+        permission-contents: read
+        private-key: ${{ secrets.OPERATOR_PRIVATE_KEY }}
+    - uses: shikanime-labs/actions/checkout@v9
+      with:
+        github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
+    - id: repo
+      run: "owner=${GITHUB_REPOSITORY%%/*}\nname=${GITHUB_REPOSITORY##*/}\necho \"owner=$owner\" >> \"$GITHUB_OUTPUT\"\necho \"name=$name\" >> \"$GITHUB_OUTPUT\"\necho \"repository=ghcr.io/$owner/$name/manifests/$name\" >> \"$GITHUB_OUTPUT\"\n"
+      shell: bash
+    - uses: docker/login-action@v4
+      with:
+        password: ${{ secrets.GITHUB_TOKEN }}
+        registry: ghcr.io
+        username: ${{ github.actor }}
+    - uses: shikanime-labs/actions/nix/setup@v9
+      with:
+        cachix-name: shikanime-studio
+        extra-config: "extra-substituters = https://shikanime-studio.cachix.org\nextra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=\n"
+        extra-platforms: amd64 arm64
+        github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
+    - id: direnv
+      uses: shikanime-labs/actions/direnv@v9
+    - id: skaffold
+      uses: shikanime-labs/actions/skaffold/integration@v9
+      with:
+        otel-endpoint: ${{ inputs.otel-endpoint }}
+        push: ${{ inputs.push }}
+    - env:
+        SKAFFOLD_MANIFEST: ${{ steps.skaffold.outputs.manifest }}
+      name: Save manifest
+      run: "mkdir -p artifacts\nprintf '%s\\n' \"$SKAFFOLD_MANIFEST\" > artifacts/skaffold-manifest.yaml\n"
+      shell: bash
+    - uses: actions/upload-artifact@v4
+      with:
+        name: skaffold-manifest
+        path: artifacts/skaffold-manifest.yaml
+    - id: flux-push
+      if: ${{ inputs.push }}
+      uses: shikanime-labs/actions/flux/flux-push@v9
+      with:
+        path: artifacts/skaffold-manifest.yaml
+        repository: ${{ steps.repo.outputs.repository }}
   build-render-profile:
-    name: Build & Render (Profile)
     if: ${{ needs['setup-profiles-jobs'].outputs.continue == 'true' }}
-    runs-on: ubuntu-latest
+    name: Build & Render (Profile)
     needs:
-      - setup-profiles-jobs
+    - setup-profiles-jobs
     permissions:
       contents: read
       packages: write
+    runs-on: ubuntu-latest
+    steps:
+    - continue-on-error: true
+      id: createGithubAppToken
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.OPERATOR_APP_CLIENT_ID }}
+        permission-contents: read
+        private-key: ${{ secrets.OPERATOR_PRIVATE_KEY }}
+    - uses: shikanime-labs/actions/checkout@v9
+      with:
+        github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
+    - env:
+        MATRIX_NAME: ${{ matrix.name }}
+      id: repo
+      run: "owner=${GITHUB_REPOSITORY%%/*}\nname=${GITHUB_REPOSITORY##*/}\necho \"owner=$owner\" >> \"$GITHUB_OUTPUT\"\necho \"name=$name\" >> \"$GITHUB_OUTPUT\"\nmanifest_repo=${MATRIX_NAME:-$name}\necho \"repository=ghcr.io/$owner/$name/manifests/$manifest_repo\" >> \"$GITHUB_OUTPUT\"\n"
+      shell: bash
+    - uses: docker/login-action@v4
+      with:
+        password: ${{ secrets.GITHUB_TOKEN }}
+        registry: ghcr.io
+        username: ${{ github.actor }}
+    - uses: shikanime-labs/actions/nix/setup@v9
+      with:
+        cachix-name: shikanime-studio
+        extra-config: "extra-substituters = https://shikanime-studio.cachix.org\nextra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=\n"
+        extra-platforms: amd64 arm64
+        github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
+    - id: direnv
+      uses: shikanime-labs/actions/direnv@v9
+    - uses: shikanime-labs/actions/skaffold/integration@v9
+      with:
+        otel-endpoint: ${{ inputs.otel-endpoint }}
+        profile: ${{ matrix.name }}
+        push: ${{ inputs.push }}
+    - env:
+        SKAFFOLD_MANIFEST: ${{ steps.skaffold.outputs.manifest }}
+      name: Save manifest
+      run: "mkdir -p artifacts\nprintf '%s\\n' \"$SKAFFOLD_MANIFEST\" > artifacts/skaffold-manifest.yaml\n"
+      shell: bash
+    - id: flux-push
+      if: ${{ inputs.push }}
+      uses: shikanime-labs/actions/flux/flux-push@v9
+      with:
+        path: artifacts/skaffold-manifest.yaml
+        repository: ${{ steps.repo.outputs.repository }}
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs['setup-profiles-jobs'].outputs.matrix) }}
-    steps:
-      - id: createGithubAppToken
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
-        with:
-          app-id: ${{ vars.OPERATOR_APP_ID }}
-          permission-contents: read
-          private-key: ${{ secrets.OPERATOR_PRIVATE_KEY }}
-      - uses: shikanime-studio/actions/checkout@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          github-token:
-            ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
-            }}
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          password: ${{ secrets.GITHUB_TOKEN }}
-          registry: ghcr.io
-          username: ${{ github.actor }}
-      - uses: shikanime-studio/actions/nix/setup@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          extra-platforms: amd64
-          github-token:
-            ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
-            }}
-      - id: direnv
-        uses: shikanime-studio/actions/direnv@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-      - uses: shikanime-studio/actions/skaffold/integration@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          profile: ${{ matrix.name }}
-          push: ${{ inputs.push }}
   setup-profiles-jobs:
     name: Setup Profiles Jobs
-    runs-on: ubuntu-latest
     outputs:
       continue: ${{ steps.setup-profiles-jobs.outputs.continue }}
       matrix: ${{ steps.setup-profiles-jobs.outputs.matrix }}
+    runs-on: ubuntu-latest
     steps:
-      - id: createGithubAppToken
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
-        with:
-          app-id: ${{ vars.OPERATOR_APP_ID }}
-          permission-contents: read
-          private-key: ${{ secrets.OPERATOR_PRIVATE_KEY }}
-      - uses: shikanime-studio/actions/checkout@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          github-token:
-            ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
-            }}
-      - uses: shikanime-studio/actions/nix/setup@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
-        with:
-          extra-platforms: amd64
-          github-token:
-            ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
-            }}
-      - id: setup-profiles-jobs
-        uses: shikanime-studio/actions/skaffold/setup-profiles-jobs@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
+    - continue-on-error: true
+      id: createGithubAppToken
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.OPERATOR_APP_CLIENT_ID }}
+        permission-contents: read
+        private-key: ${{ secrets.OPERATOR_PRIVATE_KEY }}
+    - uses: shikanime-labs/actions/checkout@v9
+      with:
+        github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
+    - uses: shikanime-labs/actions/nix/setup@v9
+      with:
+        cachix-name: shikanime-studio
+        extra-config: "extra-substituters = https://shikanime-studio.cachix.org\nextra-trusted-public-keys = shikanime-studio.cachix.org-1:KxV6aDFU81wzoR9u6pF1uq0dQbUuKbodOSP8/EJHXO0=\n"
+        extra-platforms: amd64 arm64
+        github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
+    - id: setup-profiles-jobs
+      uses: shikanime-labs/actions/skaffold/setup-profiles-jobs@v9
+name: Skaffold
+'on':
+  workflow_call:
+    inputs:
+      otel-endpoint:
+        default: ''
+        description: OTLP collector endpoint for tracing
+        type: string
+      push:
+        default: true
+        description: Whether to push images during build
+        type: boolean
+    secrets:
+      OPERATOR_PRIVATE_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      otel-endpoint:
+        default: ''
+        description: OTLP collector endpoint for tracing
+        type: string
+      push:
+        default: true
+        description: Whether to push images during build
+        type: boolean
+permissions:
+  contents: read
