@@ -50,12 +50,26 @@
         }:
         with lib;
         let
-          controller = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
+          # The aarch64 image must build on the x86 CI runners: there is no
+          # binfmt emulation there, so cross-compile the Go controller with an
+          # x86 build platform. On a real aarch64 host nothing consumes this
+          # package (skaffold only runs on x86 runners).
+          imagePkgs =
+            if system == "aarch64-linux" then
+              import inputs.nixpkgs {
+                localSystem = "x86_64-linux";
+                crossSystem = system;
+                overlays = [ (final: _prev: { go = final.go_1_27; }) ];
+              }
+            else
+              pkgs;
+          controller = imagePkgs.buildGoModule.override { go = imagePkgs.go_1_27; } {
             pname = "tailscale-gateway";
             version = "v0.1.0";
             src = cleanSource ./.;
             subPackages = [ "cmd/tailscale-gateway-controller" ];
             vendorHash = null;
+            doCheck = imagePkgs.stdenv.buildPlatform.canExecute imagePkgs.stdenv.hostPlatform;
             meta = with pkgs.lib; {
               description = "Tailscale Gateway";
               homepage = "https://github.com/shikanime-studio/tailscale-gateway";
@@ -112,7 +126,7 @@
 
           packages.default = controller;
 
-          packages.controller = pkgs.dockerTools.streamLayeredImage {
+          packages.controller = imagePkgs.dockerTools.streamLayeredImage {
             name = "tailscale-gateway-controller";
             config = {
               Entrypoint = [ "${controller}/bin/tailscale-gateway-controller" ];
