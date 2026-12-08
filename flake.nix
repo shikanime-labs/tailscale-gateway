@@ -7,6 +7,7 @@
     git-hooks.url = "github:cachix/git-hooks.nix";
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
     treefmt-nix.url = "github:numtide/treefmt-nix";
+    wharf.url = "github:shikanime-labs/wharf";
   };
 
   nixConfig = {
@@ -48,6 +49,35 @@
           ...
         }:
         with lib;
+        let
+          # The aarch64 image must build on the x86 CI runners: there is no
+          # binfmt emulation there, so cross-compile the Go controller with an
+          # x86 build platform. On a real aarch64 host nothing consumes this
+          # package (skaffold only runs on x86 runners).
+          imagePkgs =
+            if system == "aarch64-linux" then
+              import inputs.nixpkgs {
+                localSystem = "x86_64-linux";
+                crossSystem = system;
+                overlays = [ (final: _prev: { go = final.go_1_27; }) ];
+              }
+            else
+              pkgs;
+          controller = imagePkgs.buildGoModule.override { go = imagePkgs.go_1_27; } {
+            pname = "tailscale-gateway";
+            version = "v0.1.0";
+            src = cleanSource ./.;
+            subPackages = [ "cmd/tailscale-gateway-controller" ];
+            vendorHash = null;
+            doCheck = imagePkgs.stdenv.buildPlatform.canExecute imagePkgs.stdenv.hostPlatform;
+            meta = with pkgs.lib; {
+              description = "Tailscale Gateway";
+              homepage = "https://github.com/shikanime-studio/tailscale-gateway";
+              license = licenses.asl20;
+              mainProgram = "tailscale-gateway-controller";
+            };
+          };
+        in
         {
           # treefmt's golines/goimports shell out to `go`; with go.mod at 1.27.3
           # the 1.26 default would try a network toolchain download in the
@@ -81,28 +111,41 @@
               release.enable = true;
               skaffold = {
                 enable = true;
-                settings.setup-nix.extra-platforms = "amd64";
+                settings.setup-nix.extra-platforms = "amd64 arm64";
               };
             };
 
-            packages = with pkgs; [
-              ko
-              kubectl
-              skaffold
-            ];
+            packages =
+              with pkgs;
+              [
+                kubectl
+                skaffold
+              ]
+              ++ [ inputs.wharf.packages.${system}.default ];
           };
 
-          packages.default = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
-            pname = "tailscale-gateway";
-            version = "v0.1.0";
-            src = cleanSource ./.;
-            subPackages = [ "cmd/tailscale-gateway-controller" ];
-            vendorHash = null;
+          packages.default = controller;
+
+          packages.controller = imagePkgs.dockerTools.streamLayeredImage {
+            name = "tailscale-gateway-controller";
+            config = {
+              Entrypoint = [ "${controller}/bin/tailscale-gateway-controller" ];
+              Labels = {
+                "org.opencontainers.image.description" =
+                  "A Kubernetes controller that provisions a Tailscale-based Gateway";
+                "org.opencontainers.image.documentation" =
+                  "https://github.com/shikanime-studio/tailscale-gateway#readme";
+                "org.opencontainers.image.licenses" = "Apache-2.0";
+                "org.opencontainers.image.source" = "https://github.com/shikanime-studio/tailscale-gateway";
+                "org.opencontainers.image.title" = "Tailscale Gateway Controller";
+                "org.opencontainers.image.url" = "https://github.com/shikanime-studio/tailscale-gateway";
+                "org.opencontainers.image.vendor" = "Shikanime Studio";
+              };
+            };
             meta = with pkgs.lib; {
-              description = "Tailscale Gateway";
+              description = "Tailscale Gateway Controller";
               homepage = "https://github.com/shikanime-studio/tailscale-gateway";
               license = licenses.asl20;
-              mainProgram = "tailscale-gateway-controller";
             };
           };
         };

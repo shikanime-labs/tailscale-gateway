@@ -39,7 +39,7 @@ jobs:
           username: ${{ github.actor }}
       - uses: shikanime-studio/actions/nix/setup@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
         with:
-          extra-platforms: amd64
+          extra-platforms: amd64 arm64
           github-token:
             ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
             }}
@@ -95,7 +95,7 @@ jobs:
           username: ${{ github.actor }}
       - uses: shikanime-studio/actions/nix/setup@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
         with:
-          extra-platforms: amd64
+          extra-platforms: amd64 arm64
           github-token:
             ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
             }}
@@ -126,7 +126,7 @@ jobs:
             }}
       - uses: shikanime-studio/actions/nix/setup@8144b45cf1aed7ee09337cbca6b7d94b4693ef5e # v9
         with:
-          extra-platforms: amd64
+          extra-platforms: amd64 arm64
           github-token:
             ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN
             }}
