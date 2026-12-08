@@ -7,6 +7,7 @@
     git-hooks.url = "github:cachix/git-hooks.nix";
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
     treefmt-nix.url = "github:numtide/treefmt-nix";
+    wharf.url = "github:shikanime-labs/wharf";
   };
 
   nixConfig = {
@@ -85,11 +86,13 @@
               };
             };
 
-            packages = with pkgs; [
-              ko
-              kubectl
-              skaffold
-            ];
+            packages =
+              with pkgs;
+              [
+                kubectl
+                skaffold
+              ]
+              ++ [ inputs.wharf.packages.${system}.default ];
           };
 
           packages.default = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
@@ -103,6 +106,29 @@
               homepage = "https://github.com/shikanime-studio/tailscale-gateway";
               license = licenses.asl20;
               mainProgram = "tailscale-gateway-controller";
+            };
+          };
+
+          packages.controller = pkgs.dockerTools.streamLayeredImage {
+            name = "tailscale-gateway-controller";
+            config = {
+              Entrypoint = [ "${self'.packages.default}/bin/tailscale-gateway-controller" ];
+              Labels = {
+                "org.opencontainers.image.description" =
+                  "A Kubernetes controller that provisions a Tailscale-based Gateway";
+                "org.opencontainers.image.documentation" =
+                  "https://github.com/shikanime-studio/tailscale-gateway#readme";
+                "org.opencontainers.image.licenses" = "Apache-2.0";
+                "org.opencontainers.image.source" = "https://github.com/shikanime-studio/tailscale-gateway";
+                "org.opencontainers.image.title" = "Tailscale Gateway Controller";
+                "org.opencontainers.image.url" = "https://github.com/shikanime-studio/tailscale-gateway";
+                "org.opencontainers.image.vendor" = "Shikanime Studio";
+              };
+            };
+            meta = with pkgs.lib; {
+              description = "Tailscale Gateway Controller";
+              homepage = "https://github.com/shikanime-studio/tailscale-gateway";
+              license = licenses.asl20;
             };
           };
         };

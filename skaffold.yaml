@@ -6,31 +6,14 @@ manifests:
   kustomize:
     paths:
       - manifests/gateway
+build:
+  artifacts:
+    - image: ghcr.io/shikanime-labs/tailscale-gateway/controller
+      custom:
+        buildCommand: wharf skaffold build --flake .#controller --option accept-flake-config=true
 profiles:
   - name: demo
     manifests:
       kustomize:
         paths:
           - manifests/demo
-build:
-  artifacts:
-    - image: ghcr.io/shikanime-labs/tailscale-gateway/controller
-      ko:
-        dependencies:
-          paths:
-            - cmd/tailscale-gateway-controller
-            - internal
-            - go.mod
-            - go.sum
-        main: ./cmd/tailscale-gateway-controller
-        dir: .
-        fromImage: cgr.dev/chainguard/glibc-dynamic
-        labels:
-          org.opencontainers.image.description:
-            A Kubernetes controller that provisions a Tailscale-based Gateway
-          org.opencontainers.image.documentation: https://github.com/shikanime-studio/tailscale-gateway#readme
-          org.opencontainers.image.licenses: Apache-2.0
-          org.opencontainers.image.source: https://github.com/shikanime-studio/tailscale-gateway
-          org.opencontainers.image.title: Tailscale Gateway Controller
-          org.opencontainers.image.url: https://github.com/shikanime-studio/tailscale-gateway
-          org.opencontainers.image.vendor: Shikanime Studio
