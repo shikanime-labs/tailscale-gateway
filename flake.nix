@@ -95,24 +95,28 @@
               ++ [ inputs.wharf.packages.${system}.default ];
           };
 
-          packages.default = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
-            pname = "tailscale-gateway";
-            version = "v0.1.0";
-            src = cleanSource ./.;
-            subPackages = [ "cmd/tailscale-gateway-controller" ];
-            vendorHash = null;
-            meta = with pkgs.lib; {
-              description = "Tailscale Gateway";
-              homepage = "https://github.com/shikanime-studio/tailscale-gateway";
-              license = licenses.asl20;
-              mainProgram = "tailscale-gateway-controller";
-            };
-          };
+          packages.default =
+            let
+              controller = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
+                pname = "tailscale-gateway";
+                version = "v0.1.0";
+                src = cleanSource ./.;
+                subPackages = [ "cmd/tailscale-gateway-controller" ];
+                vendorHash = null;
+                meta = with pkgs.lib; {
+                  description = "Tailscale Gateway";
+                  homepage = "https://github.com/shikanime-studio/tailscale-gateway";
+                  license = licenses.asl20;
+                  mainProgram = "tailscale-gateway-controller";
+                };
+              };
+            in
+            controller;
 
           packages.controller = pkgs.dockerTools.streamLayeredImage {
             name = "tailscale-gateway-controller";
             config = {
-              Entrypoint = [ "${self'.packages.default}/bin/tailscale-gateway-controller" ];
+              Entrypoint = [ "${controller}/bin/tailscale-gateway-controller" ];
               Labels = {
                 "org.opencontainers.image.description" =
                   "A Kubernetes controller that provisions a Tailscale-based Gateway";
