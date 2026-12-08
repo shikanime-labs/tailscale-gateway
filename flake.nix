@@ -49,6 +49,21 @@
           ...
         }:
         with lib;
+        let
+          controller = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
+            pname = "tailscale-gateway";
+            version = "v0.1.0";
+            src = cleanSource ./.;
+            subPackages = [ "cmd/tailscale-gateway-controller" ];
+            vendorHash = null;
+            meta = with pkgs.lib; {
+              description = "Tailscale Gateway";
+              homepage = "https://github.com/shikanime-studio/tailscale-gateway";
+              license = licenses.asl20;
+              mainProgram = "tailscale-gateway-controller";
+            };
+          };
+        in
         {
           # treefmt's golines/goimports shell out to `go`; with go.mod at 1.27.3
           # the 1.26 default would try a network toolchain download in the
@@ -95,23 +110,7 @@
               ++ [ inputs.wharf.packages.${system}.default ];
           };
 
-          packages.default =
-            let
-              controller = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
-                pname = "tailscale-gateway";
-                version = "v0.1.0";
-                src = cleanSource ./.;
-                subPackages = [ "cmd/tailscale-gateway-controller" ];
-                vendorHash = null;
-                meta = with pkgs.lib; {
-                  description = "Tailscale Gateway";
-                  homepage = "https://github.com/shikanime-studio/tailscale-gateway";
-                  license = licenses.asl20;
-                  mainProgram = "tailscale-gateway-controller";
-                };
-              };
-            in
-            controller;
+          packages.default = controller;
 
           packages.controller = pkgs.dockerTools.streamLayeredImage {
             name = "tailscale-gateway-controller";
