@@ -26,7 +26,7 @@ import (
 	gatewayv1alpha2apply "sigs.k8s.io/gateway-api/applyconfiguration/apis/v1alpha2"
 	gateway "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned"
 
-	"github.com/shikanime-studio/tailscale-gateway/internal/reconcilerutil"
+	"github.com/shikanime-labs/tailscale-gateway/internal/reconcilerutil"
 )
 
 const (

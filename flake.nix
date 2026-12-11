@@ -1,8 +1,8 @@
 {
   inputs = {
-    automata.url = "github:shikanime-studio/automata";
+    automata.url = "github:shikanime-labs/automata";
     devenv.url = "github:cachix/devenv";
-    devlib.url = "github:shikanime-studio/devlib";
+    devlib.url = "github:shikanime-labs/devlib";
     flake-parts.url = "github:hercules-ci/flake-parts";
     git-hooks.url = "github:cachix/git-hooks.nix";
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
@@ -100,7 +100,7 @@
             vendorHash = null;
             meta = with pkgs.lib; {
               description = "Tailscale Gateway";
-              homepage = "https://github.com/shikanime-studio/tailscale-gateway";
+              homepage = "https://github.com/shikanime-labs/tailscale-gateway";
               license = licenses.asl20;
               mainProgram = "tailscale-gateway-controller";
             };

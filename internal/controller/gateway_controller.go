@@ -23,12 +23,12 @@ import (
 	gatewayv1beta1 "sigs.k8s.io/gateway-api/apis/v1beta1"
 	gateway "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned"
 
-	"github.com/shikanime-studio/tailscale-gateway/internal/apiutil"
-	"github.com/shikanime-studio/tailscale-gateway/internal/applyconfig"
-	"github.com/shikanime-studio/tailscale-gateway/internal/config"
-	"github.com/shikanime-studio/tailscale-gateway/internal/reconcilerutil"
-	"github.com/shikanime-studio/tailscale-gateway/internal/tailscale"
-	tsconfig "github.com/shikanime-studio/tailscale-gateway/internal/tailscale/config"
+	"github.com/shikanime-labs/tailscale-gateway/internal/apiutil"
+	"github.com/shikanime-labs/tailscale-gateway/internal/applyconfig"
+	"github.com/shikanime-labs/tailscale-gateway/internal/config"
+	"github.com/shikanime-labs/tailscale-gateway/internal/reconcilerutil"
+	"github.com/shikanime-labs/tailscale-gateway/internal/tailscale"
+	tsconfig "github.com/shikanime-labs/tailscale-gateway/internal/tailscale/config"
 )
 
 // tlsRouteGVR is the GroupVersionResource for TLSRoute. TLSRoute has graduated
