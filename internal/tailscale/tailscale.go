@@ -7,7 +7,7 @@ import (
 
 	ts "tailscale.com/client/tailscale/v2"
 
-	"github.com/shikanime-studio/tailscale-gateway/internal/config"
+	"github.com/shikanime-labs/tailscale-gateway/internal/config"
 )
 
 // Interface defines the interface for Tailscale client operations.

@@ -20,9 +20,9 @@ import (
 	gatewayv1beta1 "sigs.k8s.io/gateway-api/apis/v1beta1"
 	versioned "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned"
 
-	"github.com/shikanime-studio/tailscale-gateway/internal/config"
-	"github.com/shikanime-studio/tailscale-gateway/internal/controller"
-	"github.com/shikanime-studio/tailscale-gateway/internal/tailscale"
+	"github.com/shikanime-labs/tailscale-gateway/internal/config"
+	"github.com/shikanime-labs/tailscale-gateway/internal/controller"
+	"github.com/shikanime-labs/tailscale-gateway/internal/tailscale"
 )
 
 var (

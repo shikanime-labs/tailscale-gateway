@@ -1,4 +1,4 @@
-module github.com/shikanime-studio/tailscale-gateway
+module github.com/shikanime-labs/tailscale-gateway
 
 go 1.27.4
 

@@ -21,8 +21,8 @@ import (
 	gatewayv1 "sigs.k8s.io/gateway-api/apis/v1"
 	gwfake "sigs.k8s.io/gateway-api/pkg/client/clientset/versioned/fake"
 
-	"github.com/shikanime-studio/tailscale-gateway/internal/config"
-	tstesting "github.com/shikanime-studio/tailscale-gateway/internal/tailscale/tstesting"
+	"github.com/shikanime-labs/tailscale-gateway/internal/config"
+	tstesting "github.com/shikanime-labs/tailscale-gateway/internal/tailscale/tstesting"
 )
 
 // TestGatewayReconciler_Reconcile verifies reconciliation updates Gateway
