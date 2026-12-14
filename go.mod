@@ -6,7 +6,7 @@ require (
 	github.com/brianvoe/gofakeit/v7 v7.18.12
 	github.com/go-logr/logr v1.4.4
 	github.com/spf13/viper v1.21.0
-	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
+	github.com/tailscale/hujson v0.0.0-20261208193648-91791f591629
 	golang.org/x/sync v0.25.0
 	k8s.io/api v0.37.3
 	k8s.io/apimachinery v0.37.3
