@@ -22,6 +22,9 @@ jobs:
       OPERATOR_PRIVATE_KEY: ${{ secrets.OPERATOR_PRIVATE_KEY }}
     uses: $/.github/workflows/skaffold.yaml
 "on":
+  merge_group:
+    types:
+      - checks_requested
   pull_request:
     branches:
       - main
