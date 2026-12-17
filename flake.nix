@@ -62,7 +62,6 @@
               devlib.devenvModules.go
               devlib.devenvModules.nix
               devlib.devenvModules.shell
-              devlib.devenvModules.shikanime-studio
             ];
 
             languages.go.package = pkgs.go_1_27;
