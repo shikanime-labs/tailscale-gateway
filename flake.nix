@@ -86,25 +86,69 @@
             };
 
             packages = with pkgs; [
-              ko
               kubectl
               skaffold
             ];
           };
 
-          packages.default = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
-            pname = "tailscale-gateway";
-            version = "v0.1.0";
-            src = cleanSource ./.;
-            subPackages = [ "cmd/tailscale-gateway-controller" ];
-            vendorHash = null;
-            meta = with pkgs.lib; {
-              description = "Tailscale Gateway";
-              homepage = "https://github.com/shikanime-labs/tailscale-gateway";
-              license = licenses.asl20;
-              mainProgram = "tailscale-gateway-controller";
+          packages =
+            let
+              controller-bin = pkgs.buildGoModule.override { go = pkgs.go_1_27; } {
+                pname = "tailscale-gateway";
+                version = "v0.1.0";
+                src = cleanSource ./.;
+                subPackages = [ "cmd/tailscale-gateway-controller" ];
+                vendorHash = null;
+                # Static binary: the controller image carries no libc base.
+                env.CGO_ENABLED = "0";
+                meta = with pkgs.lib; {
+                  description = "Tailscale Gateway";
+                  homepage = "https://github.com/shikanime-labs/tailscale-gateway";
+                  license = licenses.asl20;
+                  mainProgram = "tailscale-gateway-controller";
+                };
+              };
+            in
+            {
+              default = controller-bin;
+            }
+            // optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+              # Streamable image built by nix-containers (wharf) for Skaffold;
+              # the attribute name matches the controller image's last path
+              # segment so `IMAGE=... nix run github:shikanime-labs/nix-containers -- build .`
+              # resolves it without an explicit --flake fragment.
+              controller = pkgs.dockerTools.streamLayeredImage {
+                name = "controller";
+                tag = "latest";
+                contents = [
+                  controller-bin
+                  pkgs.dockerTools.caCertificates
+                  pkgs.dockerTools.fakeNss
+                  pkgs.dockerTools.usrBinEnv
+                ];
+                config = {
+                  Entrypoint = [ "/bin/tailscale-gateway-controller" ];
+                  WorkingDir = "/";
+                  Labels = {
+                    "org.opencontainers.image.description" =
+                      "A Kubernetes controller that provisions a Tailscale-based Gateway";
+                    "org.opencontainers.image.documentation" =
+                      "https://github.com/shikanime-labs/tailscale-gateway#readme";
+                    "org.opencontainers.image.licenses" = "Apache-2.0";
+                    "org.opencontainers.image.source" = "https://github.com/shikanime-labs/tailscale-gateway";
+                    "org.opencontainers.image.title" = "Tailscale Gateway Controller";
+                    "org.opencontainers.image.url" = "https://github.com/shikanime-labs/tailscale-gateway";
+                    "org.opencontainers.image.vendor" = "Shikanime Studio";
+                  };
+                };
+                meta = with pkgs.lib; {
+                  description = "Tailscale Gateway controller container image";
+                  homepage = "https://github.com/shikanime-labs/tailscale-gateway";
+                  license = licenses.asl20;
+                  platforms = platforms.linux;
+                };
+              };
             };
-          };
         };
       systems = [
         "x86_64-linux"
