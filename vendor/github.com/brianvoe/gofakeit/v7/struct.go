@@ -30,7 +30,11 @@ func Struct(v any) error { return structFunc(GlobalFaker, v) }
 func (f *Faker) Struct(v any) error { return structFunc(f, v) }
 
 func structFunc(f *Faker, v any) error {
-	return r(f, reflect.TypeOf(v), reflect.ValueOf(v), "", 0, 0)
+	rv := reflect.ValueOf(v)
+	if !rv.IsValid() || (rv.Kind() == reflect.Pointer && rv.IsNil()) {
+		return errors.New("cannot populate a nil Struct destination")
+	}
+	return r(f, rv.Type(), rv, "", 0, 0)
 }
 
 // isJSONRawMessage reports whether t is encoding/json.RawMessage.
@@ -105,13 +109,10 @@ func rCustom(f *Faker, v reflect.Value, tag string) error {
 		return err
 	}
 
-	// Create new element of expected type
-	field := reflect.New(reflect.TypeOf(fValue))
-	field.Elem().Set(reflect.ValueOf(fValue))
-
-	// Check if element is pointer if so
-	// grab the underlying value
-	fieldElem := field.Elem()
+	fieldElem := reflect.ValueOf(fValue)
+	if !fieldElem.IsValid() {
+		return fmt.Errorf("lookup %q returned nil", fName)
+	}
 	if fieldElem.Kind() == reflect.Pointer {
 		fieldElem = fieldElem.Elem()
 	}
@@ -120,6 +121,10 @@ func rCustom(f *Faker, v reflect.Value, tag string) error {
 	if fieldElem.Kind() != v.Kind() {
 		// return error saying the field and kinds that do not match
 		return errors.New("field kind " + fieldElem.Kind().String() + " does not match expected kind " + v.Kind().String())
+	}
+
+	if !fieldElem.CanConvert(v.Type()) {
+		return fmt.Errorf("cannot convert lookup result %s to %s", fieldElem.Type(), v.Type())
 	}
 
 	// Set the value
@@ -165,8 +170,9 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 			continue
 		}
 
-		// Check to make sure you can set it or that it's an embedded(anonymous) field
-		if !elementV.CanSet() && !elementT.Anonymous {
+		// Check to make sure you can set it or that it's an embedded(anonymous) struct,
+		// which can have exported fields even if the struct itself is unexported
+		if !elementV.CanSet() && !(elementT.Anonymous && isStructOrPointer(elementT.Type)) {
 			continue
 		}
 
@@ -235,6 +241,14 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 	return nil
 }
 
+// isStructOrPointer reports whether t is a struct or a pointer to a struct
+func isStructOrPointer(t reflect.Type) bool {
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	return t.Kind() == reflect.Struct
+}
+
 func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth int) error {
 	elemT := t.Elem()
 	// Prevent recursing deeper than configured levels
@@ -243,6 +257,9 @@ func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, d
 	}
 
 	if v.IsNil() {
+		if !v.CanSet() {
+			return nil
+		}
 		nv := reflect.New(elemT).Elem()
 		err := r(f, elemT, nv, tag, size, depth+1)
 		if err != nil {
@@ -294,6 +311,9 @@ func rSlice(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, dep
 	// If the value has a len and is less than the size
 	// use that instead of the requested size
 	elemLen := v.Len()
+	if t.Kind() == reflect.Array && elemLen == 0 {
+		return nil
+	}
 	if elemLen == 0 && size == -1 {
 		size = number(f, 1, 10)
 	} else if elemLen != 0 && (size == -1 || elemLen < size) {
