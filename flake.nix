@@ -1,15 +1,46 @@
 {
+  description = "Kubernetes controller that exposes services on a tailnet through the Gateway API";
+
   inputs = {
-    automata.url = "github:shikanime-labs/automata";
-    devenv.url = "github:cachix/devenv";
-    devlib.url = "github:shikanime-labs/devlib";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    git-hooks.url = "github:cachix/git-hooks.nix";
+    devenv = {
+      inputs = {
+        flake-parts.follows = "flake-parts";
+        git-hooks.follows = "git-hooks";
+        nixpkgs.follows = "nixpkgs";
+      };
+      url = "github:cachix/devenv";
+    };
+
+    devlib = {
+      inputs = {
+        devenv.follows = "devenv";
+        flake-parts.follows = "flake-parts";
+        git-hooks.follows = "git-hooks";
+        nixpkgs.follows = "nixpkgs";
+        treefmt-nix.follows = "treefmt-nix";
+      };
+      url = "github:shikanime-labs/devlib";
+    };
+
+    flake-parts = {
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+      url = "github:hercules-ci/flake-parts";
+    };
+
+    git-hooks = {
+      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:cachix/git-hooks.nix";
+    };
+
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-    treefmt-nix.url = "github:numtide/treefmt-nix";
+
+    treefmt-nix = {
+      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:numtide/treefmt-nix";
+    };
+
     wharf = {
       inputs = {
-        automata.follows = "automata";
         devenv.follows = "devenv";
         devlib.follows = "devlib";
         flake-parts.follows = "flake-parts";
@@ -53,6 +84,7 @@
         git-hooks.flakeModule
         treefmt-nix.flakeModule
       ];
+
       perSystem =
         {
           lib,
@@ -62,7 +94,6 @@
         }:
         with lib;
         let
-          goOverlay = final: _prev: { go = final.go_1_27; };
           # The image is built on x86 CI runners, so the aarch64 one is
           # cross-compiled instead of emulated.
           imagePkgs =
@@ -70,13 +101,12 @@
               import inputs.nixpkgs {
                 crossSystem = system;
                 localSystem = "x86_64-linux";
-                overlays = [ goOverlay ];
               }
             else
               pkgs;
           mkController =
             pkgs:
-            pkgs.buildGoModule.override { go = pkgs.buildPackages.go_1_27; } {
+            pkgs.buildGoModule {
               pname = "tailscale-gateway";
               version = "v0.1.0";
               src = cleanSource ./.;
@@ -92,14 +122,6 @@
             };
         in
         {
-          # treefmt's golines/goimports shell out to `go`; with go.mod at 1.27.3
-          # the 1.26 default would try a network toolchain download in the
-          # no-network check sandbox. Point the whole package set at go_1_27.
-          _module.args.pkgs = import inputs.nixpkgs {
-            inherit system;
-            overlays = [ goOverlay ];
-          };
-
           devenv.shells.default = {
             imports = [
               devlib.devenvModules.go
@@ -107,25 +129,10 @@
               devlib.devenvModules.shell
             ];
 
-            languages.go.package = pkgs.go_1_27;
-
             git-hooks.hooks.gotest.excludes = [ "^e2e/*" ];
             # e2e files are gated behind the `e2e` build tag, so the default
             # lint pass sees a package with no files and aborts.
             git-hooks.hooks.golangci-lint.excludes = [ "^e2e/*" ];
-
-            github.workflows = {
-              integration.enable = true;
-              nix = {
-                enable = true;
-                settings.setup-nix.extra-platforms = "amd64";
-              };
-              release.enable = true;
-              skaffold = {
-                enable = true;
-                settings.setup-nix.extra-platforms = "amd64";
-              };
-            };
 
             packages = [
               pkgs.kubectl
@@ -159,6 +166,7 @@
             };
           };
         };
+
       systems = [
         "x86_64-linux"
         "aarch64-linux"
