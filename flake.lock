@@ -950,7 +950,8 @@
         "flake-parts": "flake-parts_4",
         "git-hooks": "git-hooks_4",
         "nixpkgs": "nixpkgs_5",
-        "treefmt-nix": "treefmt-nix_6"
+        "treefmt-nix": "treefmt-nix_6",
+        "wharf": "wharf"
       }
     },
     "rust-overlay": {
@@ -1121,6 +1122,44 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "wharf": {
+      "inputs": {
+        "automata": [
+          "automata"
+        ],
+        "devenv": [
+          "devenv"
+        ],
+        "devlib": [
+          "devlib"
+        ],
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "git-hooks": [
+          "git-hooks"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798050739,
+        "narHash": "sha256-uOCce71tMxvT062XrNzXsvcDsCkxTd8IXO7AfgCQ0hE=",
+        "owner": "shikanime-labs",
+        "repo": "wharf",
+        "rev": "7317db342992d4a221474b8bb57e36925a5da99b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "shikanime-labs",
+        "repo": "wharf",
         "type": "github"
       }
     }
