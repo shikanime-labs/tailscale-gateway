@@ -37,7 +37,7 @@ jobs:
           username: ${{ github.actor }}
       - uses: shikanime-labs/actions/nix/setup@828331746add6a711dcf500185900c0b5547f273 # v10.0.0
         with:
-          extra-platforms: amd64
+          extra-platforms: arm64
           github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
       - id: direnv
         uses: shikanime-labs/actions/direnv@828331746add6a711dcf500185900c0b5547f273 # v10.0.0
@@ -89,7 +89,7 @@ jobs:
           username: ${{ github.actor }}
       - uses: shikanime-labs/actions/nix/setup@828331746add6a711dcf500185900c0b5547f273 # v10.0.0
         with:
-          extra-platforms: amd64
+          extra-platforms: arm64
           github-token: ${{ steps.createGithubAppToken.outputs.token || secrets.GITHUB_TOKEN }}
       - id: direnv
         uses: shikanime-labs/actions/direnv@828331746add6a711dcf500185900c0b5547f273 # v10.0.0

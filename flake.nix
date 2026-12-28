@@ -87,40 +87,13 @@
 
       perSystem =
         {
+          config,
           lib,
           pkgs,
           system,
           ...
         }:
         with lib;
-        let
-          # The image is built on x86 CI runners, so the aarch64 one is
-          # cross-compiled instead of emulated.
-          imagePkgs =
-            if system == "aarch64-linux" then
-              import inputs.nixpkgs {
-                crossSystem = system;
-                localSystem = "x86_64-linux";
-              }
-            else
-              pkgs;
-          mkController =
-            pkgs:
-            pkgs.buildGoModule {
-              pname = "tailscale-gateway";
-              version = "v0.1.0";
-              src = cleanSource ./.;
-              subPackages = [ "cmd/tailscale-gateway-controller" ];
-              vendorHash = null;
-              doCheck = pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform;
-              meta = {
-                description = "Tailscale Gateway";
-                homepage = "https://github.com/shikanime-labs/tailscale-gateway";
-                license = licenses.asl20;
-                mainProgram = "tailscale-gateway-controller";
-              };
-            };
-        in
         {
           devenv.shells.default = {
             imports = [
@@ -142,14 +115,26 @@
           };
 
           packages = {
-            default = mkController pkgs;
+            default = pkgs.buildGoModule {
+              pname = "tailscale-gateway";
+              version = "v0.1.0";
+              src = cleanSource ./.;
+              subPackages = [ "cmd/tailscale-gateway-controller" ];
+              vendorHash = null;
+              meta = {
+                description = "Tailscale Gateway";
+                homepage = "https://github.com/shikanime-labs/tailscale-gateway";
+                license = licenses.asl20;
+                mainProgram = "tailscale-gateway-controller";
+              };
+            };
           }
           // optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-            controller = imagePkgs.dockerTools.streamLayeredImage {
+            controller = pkgs.dockerTools.streamLayeredImage {
               name = "tailscale-gateway-controller";
-              contents = [ imagePkgs.dockerTools.caCertificates ];
+              contents = [ pkgs.dockerTools.caCertificates ];
               config = {
-                Entrypoint = [ (getExe (mkController imagePkgs)) ];
+                Entrypoint = [ (getExe config.packages.default) ];
                 Labels = {
                   "org.opencontainers.image.description" =
                     "A Kubernetes controller that provisions a Tailscale-based Gateway";
